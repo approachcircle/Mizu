@@ -5,6 +5,7 @@ import net.approachcircle.plugin.ColouredString;
 import net.approachcircle.plugin.Localisation;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Scoreboard;
@@ -17,37 +18,44 @@ import java.util.List;
 import java.util.UUID;
 
 public class Party {
-    public String name;
+    public Component displayName;
     public UUID leader;
     public NamedTextColor color;
     public List<UUID> members = new ArrayList<>();
     public Team underlyingTeam;
+    public UUID ID;
 
     /**
-     * Registers a new party by creating and registering a new underlying Minecraft Team, and returning a new Party
-     * object. This method does NOT commit the party to storage automatically, that must be done by accessing the
-     * PartyStorage object.
+     * Registers a new party by creating the underlying team, filling out all required fields, then committing it to
+     * storage.
      * @param leader the Player object who will be the leader of this party
-     * @param name the name of the party
-     * @param color the colour that represents this party
-     * @return a Party object with all fields generated
+     * @param displayName the display name of the party
+     * @param color the colour that represents this party;
+     * @return an instance of the party that was just registered
+     * @throws IOException if an error occurs writing this party to disk
      */
-    public static Party registerInMemory(UUID leader, String name, NamedTextColor color) {
+    public static Party register(UUID leader, Component displayName, NamedTextColor color) throws IOException {
         Party party = new Party();
-        party.name = name;
+        party.displayName = displayName;
         party.leader = leader;
         party.color = color;
         party.members.add(leader);
+        party.ID = UUID.randomUUID();
         Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
-        Team team = scoreboard.registerNewTeam(party.name);
+        Team team = scoreboard.registerNewTeam(party.ID.toString());
         team.color(color);
-        team.displayName(Component.text(name));
-        team.displayName();
+        team.displayName(displayName);
         team.addPlayer(Bukkit.getOfflinePlayer(leader));
-        // TODO: the more i think about it, the less i like this only registering in memory rather than being committed
-        // TODO: to storage... things will break if we disband this party or join members to it before committing it
-        // TODO: to storage, so even if it feels weird that a party is registering itself, i think it's for the best
-        // TODO: considering we're already being forced to use a weird decoupled paradigm anyway...
+        try {
+            Storage.of(PartyStorage.class).add(party);
+        } catch (IOException e) {
+            try {
+                // make it silent because we just want to attempt to self-heal here, not to notify that the party is
+                // actually being disbanded
+                party.disband(true);
+            } catch (IOException ignored) {} // etoooo... blehhhh :p
+            throw e;
+        }
         return party;
     }
 
@@ -58,7 +66,7 @@ public class Party {
     public void disband(boolean silent) throws IOException {
         // the team must always be deregistered AFTER deserializing a party instance because a registered team with
         // the same name must exist for the deserialization to actually work......................................
-        Storage.of(PartyStorage.class).remove((p) -> p.name.equals(name));
+        Storage.of(PartyStorage.class).remove((p) -> p.ID.equals(ID));
         underlyingTeam.unregister();
         if (silent) return;
         for (UUID memberUUID : members) {
@@ -69,7 +77,7 @@ public class Party {
                     member.sendMessage(Localisation.rawPrefixComponent(new ColouredString("party disbanded!", NamedTextColor.RED)));
                 } else {
                     // member is somebody else
-                    member.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("your party has been disbanded either by the party leader %s or an operator (%s)", Bukkit.getOfflinePlayer(leader).getName(), name), NamedTextColor.RED)));
+                    member.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("your party (%s) has been disbanded either by the party leader %s or an operator", displayName(), Bukkit.getOfflinePlayer(leader).getName()), NamedTextColor.RED)));
                 }
             }
         }
@@ -77,6 +85,14 @@ public class Party {
 
     public void disband() throws IOException {
         disband(false);
+    }
+
+    public String displayName() {
+        return PlainTextComponentSerializer.plainText().serialize(displayName);
+    }
+
+    public void rename(String newName) {
+        underlyingTeam.displayName(Component.text(newName));
     }
 
     public void joinPlayer(UUID player) {
