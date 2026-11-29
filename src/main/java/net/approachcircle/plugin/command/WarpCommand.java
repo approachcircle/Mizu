@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.logging.Level;
 
 public class WarpCommand extends MizuCommand {
     public static String[] reservedCommands = {
@@ -71,6 +72,7 @@ public class WarpCommand extends MizuCommand {
                     return true;
                 }
                 Localisation.sendMessage(sender, new KeyArgPair("found_number_warps", warps.size()));
+                // TODO: spice this up a little bit wink wink
                 warps.forEach(warp -> {
                     // owner name could be null, but i'm fine printing that if it is
                     Localisation.sendMessage(sender, new KeyArgPair("warp_owned_by_player", warp.warpName, warp.ownerName()));
@@ -196,7 +198,7 @@ public class WarpCommand extends MizuCommand {
                 return copyMatchesAndSort(args[1], options);
             }
         } catch (IOException e) {
-            Utils.error(e, "failed to enumerate warps for tab completion");
+            PluginLogger.getPluginLogger().log(Level.SEVERE, "failed to enumerate warps for tab completion", e);
         }
         return List.of();
     }
