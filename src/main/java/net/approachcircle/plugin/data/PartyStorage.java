@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
+import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
@@ -83,5 +84,9 @@ public class PartyStorage extends FlatFileStorage<Party> {
     public boolean partyNameIsTaken(String displayName) throws IOException {
         PlainTextComponentSerializer serializer = PlainTextComponentSerializer.plainText();
         return getOrElseNull(p -> serializer.serialize(p.displayName).equalsIgnoreCase(displayName)) != null;
+    }
+
+    public @Nullable Party getPartyFor(UUID player) throws IOException {
+        return Storage.of(PartyStorage.class).getOrElseNull(p -> p.members.contains(player));
     }
 }

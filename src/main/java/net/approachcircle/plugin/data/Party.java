@@ -10,11 +10,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
-import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 public class Party {
@@ -98,14 +98,21 @@ public class Party {
     public void joinPlayer(UUID player) {
         members.add(player);
         underlyingTeam.addPlayer(Bukkit.getOfflinePlayer(player));
+        if (Bukkit.getOfflinePlayer(player).isOnline()) {
+            Objects.requireNonNull(Bukkit.getPlayer(player)).sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("you are now a member of the party '%s'", displayName()), NamedTextColor.GREEN)));
+        }
+    }
+
+    public void removePlayer(UUID player) {
+        members.remove(player);
+        underlyingTeam.removePlayer(Bukkit.getOfflinePlayer(player));
+        if (Bukkit.getOfflinePlayer(player).isOnline()) {
+            Objects.requireNonNull(Bukkit.getPlayer(player)).sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("you are no longer a member of the party '%s'", displayName()), NamedTextColor.RED)));
+        }
     }
 
     public void transferOwnership(UUID newOwner) {
         // TODO: the underlying team remains unchanged, but we do need to change the leader that's stored on the disk
         // TODO: it should be okay to just call replace() in that case, and not have to worry about changing anything
-    }
-
-    public static @Nullable Party getPartyFor(Player player) throws IOException {
-        return Storage.of(PartyStorage.class).getOrElseNull(p -> p.members.contains(player.getUniqueId()));
     }
 }
