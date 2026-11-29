@@ -182,7 +182,7 @@ permissions:
     default: true
   mizu.party:
     description: allows a user to manage their party
-    default: op
+    default: true
   mizu.killswitch:
     description: allows a user to toggle a command killswitch
     default: op
