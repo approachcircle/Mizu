@@ -1,6 +1,7 @@
 package net.approachcircle.plugin.data;
 
 import net.approachcircle.plugin.PluginLogger;
+import net.approachcircle.plugin.Utils;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -52,7 +53,7 @@ public class PartyStorage extends FlatFileStorage<Party> {
         party.displayName = underlyingTeam.displayName();
         for (String playerName : underlyingTeam.getEntries()) {
             OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(playerName);
-            if (offlinePlayer.hasPlayedBefore()) {
+            if (Utils.isKnownPlayer(offlinePlayer)) {
                 party.members.add(offlinePlayer.getUniqueId());
             } else {
                 PluginLogger.getPluginLogger().warning(

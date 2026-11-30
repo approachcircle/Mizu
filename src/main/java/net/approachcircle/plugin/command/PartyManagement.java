@@ -3,6 +3,7 @@ package net.approachcircle.plugin.command;
 import net.approachcircle.plugin.ColouredString;
 import net.approachcircle.plugin.Localisation;
 import net.approachcircle.plugin.PluginLogger;
+import net.approachcircle.plugin.Utils;
 import net.approachcircle.plugin.data.Party;
 import net.approachcircle.plugin.data.PartyStorage;
 import net.approachcircle.plugin.data.Storage;
@@ -62,7 +63,7 @@ public class PartyManagement extends MizuCommand {
                         color = NamedTextColor.NAMES.valueOrThrow(args[2]);
                     } catch (NoSuchElementException e) {
                         sender.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("invalid colour: '%s'", args[2]), NamedTextColor.RED)));
-                        return false;
+                        return true;
                     }
                     Party party;
                     try {
@@ -74,15 +75,12 @@ public class PartyManagement extends MizuCommand {
                     player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("created the party '%s'!", party.displayName()), NamedTextColor.GREEN)));
                 }
                 case "disband" -> {
-                    // disband name
-                    if (args.length < 2) {
-                        return false;
+                    Party party;
+                    if (args.length > 1) {
+                        party = tryGetPartyIfAllowed(player, "disband", args[1]);
+                    } else {
+                        party = tryGetPartyIfAllowed(player, "disband");
                     }
-                    // i mean we don't really need the name as a required argument here? like most of the time i think
-                    // people will only need to disband their own party? but i guess for operators it might be useful
-                    // to be able to disband other parties for management purposes
-                    String name = args[1];
-                    Party party = tryGetPartyIfAllowed(name, player, "disband");
                     if (party == null) return true;
                     try {
                         // TODO: when disbanding a party, we need to ensure that that party is "removed from parliament"
@@ -97,14 +95,19 @@ public class PartyManagement extends MizuCommand {
                     }
                 }
                 case "rename" -> {
-                    // rename, oldName, newName
-                    if (args.length < 3) {
+                    // rename, newName
+                    if (args.length < 2) {
                         return false;
                     }
-                    String oldName = args[1];
-                    String newName = args[2];
-                    Party party = tryGetPartyIfAllowed(oldName, player, "disband");
+                    String newName = args[1];
+                    Party party;
+                    if (args.length > 2) {
+                        party = tryGetPartyIfAllowed(player, "rename", args[2]);
+                    } else {
+                        party = tryGetPartyIfAllowed(player, "rename");
+                    }
                     if (party == null) return true;
+                    String oldName = party.displayName();
                     try {
                         // okay this is kinda fucking dumb... why do we need to hit the disk to query a name???
                         // like it's whatever, but i don't think it makes much? sense to be ripping alllll of the parties
@@ -171,31 +174,39 @@ public class PartyManagement extends MizuCommand {
                         player.sendMessage(component);
                     }
                 }
-                case "transfer" -> {
-                    // transfer name newLeader
-                    if (args.length < 3) {
+                case "appointleader" -> {
+                    // transfer newLeader
+                    if (args.length < 2) {
                         return false;
                     }
-                    String name = args[1];
-                    String newLeader = args[2];
-                    Party party = tryGetPartyIfAllowed(name, player, "transfer leadership of");
+                    String newLeader = args[1];
+                    Party party;
+                    if (args.length > 2) {
+                        party = tryGetPartyIfAllowed(player, "transfer leadership of", args[2]);
+                    } else {
+                        party = tryGetPartyIfAllowed(player, "transfer leadership of");
+                    }
                     if (party == null) return true;
-                    // change party.leader to the UUID of the new leader, add some notification stuff, then call replace()
                     OfflinePlayer newLeaderOfflinePlayer = Bukkit.getOfflinePlayer(newLeader);
                     try {
                         Party currentPartyForPlayer = partyStorage.getPartyFor(newLeaderOfflinePlayer.getUniqueId());
-                        if (currentPartyForPlayer != null && currentPartyForPlayer.ID != party.ID) {
+                        if (currentPartyForPlayer != null && !currentPartyForPlayer.ID.equals(party.ID)) {
                             player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("you may not transfer ownership to someone who is not a member of your party! sorryyyyyyyyyy", NamedTextColor.RED)));
+                            return true;
+                        }
+                        if (party.leader.equals(newLeaderOfflinePlayer.getUniqueId())) {
+                            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("this player is already the leader...", NamedTextColor.RED)));
                             return true;
                         }
                     } catch (IOException e) {
                         player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("an error occurred checking the new leader's current party status!", NamedTextColor.RED)));
                         return true;
                     }
-                    if (!newLeaderOfflinePlayer.hasPlayedBefore()) {
+                    if (!Utils.isKnownPlayer(newLeaderOfflinePlayer)) {
                         player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("the player '%s' has never joined this server before... did you spell their name correctly?", newLeader), NamedTextColor.RED)));
                         return true;
                     }
+                    // could be moved into Party but ehhhhhh whatevs!
                     party.leader = newLeaderOfflinePlayer.getUniqueId();
                     try {
                         partyStorage.replace(p -> p.ID.equals(party.ID), party);
@@ -207,15 +218,11 @@ public class PartyManagement extends MizuCommand {
                         // guaranteed not to be null if they're online
                         Objects.requireNonNull(newLeaderOfflinePlayer.getPlayer()).sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("you are now the new leader of the '%s' party!", party.displayName()), NamedTextColor.GREEN)));
                     }
-                    player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("ownership of party '%s' has been transferred to %s", party.displayName(), newLeaderOfflinePlayer.getName()))));
+                    player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("ownership of party '%s' has been transferred to %s", party.displayName(), newLeaderOfflinePlayer.getName()), NamedTextColor.GREEN)));
                 }
                 case "leave" -> {
-                    // leave name
-                    if (args.length < 2) {
-                        return false;
-                    }
-                    String name = args[1];
-                    Party party = tryGetParty(name, player);
+                    // leave
+                    Party party = tryGetParty(player);
                     if (party == null) return true;
                     if (party.leader.equals(player.getUniqueId())) {
                         player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("because you are the leader of this party, you must first transfer ownership, or disband it before you can leave. coward.", NamedTextColor.RED)));
@@ -223,19 +230,23 @@ public class PartyManagement extends MizuCommand {
                     }
                     party.removePlayer(player.getUniqueId());
                 }
-                case "kick" -> {
-                    // kick name player
-                    if (args.length < 3) {
+                case "kickmember" -> {
+                    // kick player
+                    if (args.length < 2) {
                         return false;
                     }
-                    String name = args[1];
-                    String playerToKick = args[2];
+                    String playerToKick = args[1];
                     // we don't need to check to make sure that the player we're kicking isn't the leader since this
                     // will only continue execution if WE are the leader anyway
-                    Party party = tryGetPartyIfAllowed(name, player, "kick members from");
+                    Party party;
+                    if (args.length > 2) {
+                        party = tryGetPartyIfAllowed(player, "kick members from", args[2]);
+                    } else {
+                        party = tryGetPartyIfAllowed(player, "kick members from");
+                    }
                     if (party == null) return true;
                     OfflinePlayer offlinePlayerToKick = Bukkit.getOfflinePlayer(playerToKick);
-                    if (!offlinePlayerToKick.hasPlayedBefore()) {
+                    if (!Utils.isKnownPlayer(offlinePlayerToKick)) {
                         player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("the player '%s' has never joined this server before... did you spell their name correctly?", playerToKick), NamedTextColor.RED)));
                         return true;
                     }
@@ -245,7 +256,7 @@ public class PartyManagement extends MizuCommand {
                     }
                     try {
                         Party currentPartyForPlayer = partyStorage.getPartyFor(offlinePlayerToKick.getUniqueId());
-                        if (currentPartyForPlayer != null && currentPartyForPlayer.ID != party.ID) {
+                        if (currentPartyForPlayer != null && !currentPartyForPlayer.ID.equals(party.ID)) {
                             player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("you cannot kick a member who is not actually IN this party! corrupt bastard", NamedTextColor.RED)));
                             return true;
                         }
@@ -255,24 +266,28 @@ public class PartyManagement extends MizuCommand {
                     }
                     party.removePlayer(offlinePlayerToKick.getUniqueId());
                 }
-                case "add" -> {
-                    // add name player
-                    if (args.length < 3) {
+                case "addmember" -> {
+                    // add player
+                    if (args.length < 2) {
                         return false;
                     }
-                    String name = args[1];
-                    String playerToAdd = args[2];
-                    Party party = tryGetPartyIfAllowed(name, player, "add members to");
+                    String playerToAdd = args[1];
+                    Party party;
+                    if (args.length > 2) {
+                        party = tryGetPartyIfAllowed(player, "add members to", args[2]);
+                    } else {
+                        party = tryGetPartyIfAllowed(player, "add members to");
+                    }
                     if (party == null) return true;
                     OfflinePlayer offlinePlayerToAdd = Bukkit.getOfflinePlayer(playerToAdd);
-                    if (!offlinePlayerToAdd.hasPlayedBefore()) {
-                        player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("the player '%s' has never joined this server before... did you spell their name correctly?", offlinePlayerToAdd), NamedTextColor.RED)));
+                    if (!Utils.isKnownPlayer(offlinePlayerToAdd)) {
+                        player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("the player '%s' has never joined this server before... did you spell their name correctly?", playerToAdd), NamedTextColor.RED)));
                         return true;
                     }
                     try {
                         Party currentPartyForPlayer = partyStorage.getPartyFor(offlinePlayerToAdd.getUniqueId());
                         if (currentPartyForPlayer != null) {
-                            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("too slow! this player is already in a different party! tell them to leave or something idk fuck you", NamedTextColor.RED)));
+                            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("too slow! this player is already in a party! tell them to leave or something idk fuck you", NamedTextColor.RED)));
                             return true;
                         }
                     } catch (IOException e) {
@@ -281,31 +296,67 @@ public class PartyManagement extends MizuCommand {
                     }
                     party.joinPlayer(offlinePlayerToAdd.getUniqueId());
                 }
+                case "recolour" -> {
+                    // recolour, newColour
+                    if (args.length < 2) {
+                        return false;
+                    }
+                    Party party;
+                    if (args.length > 2) {
+                        party = tryGetPartyIfAllowed(player, "recolour", args[2]);
+                    } else {
+                        party = tryGetPartyIfAllowed(player, "recolour");
+                    }
+                    if (party == null) return true;
+                    NamedTextColor oldColor = party.color;
+                    NamedTextColor newColor;
+                    try {
+                        newColor = NamedTextColor.NAMES.valueOrThrow(args[1]);
+                    } catch (NoSuchElementException e) {
+                        sender.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("invalid colour: '%s'", args[1]), NamedTextColor.RED)));
+                        return true;
+                    }
+                    party.recolour(newColor);
+                    player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("your party colour has been changed from %s to %s", oldColor.name().toLowerCase(), newColor.name().toLowerCase()), NamedTextColor.GREEN)));
+                }
             }
         }
         return true;
     }
 
-    private Party tryGetParty(String name, Player player) {
+    private Party tryGetParty(Player player, String otherPartyName) {
         Party party;
         try {
-            // as yucky as it is, the users are only expected to know the party's display name, so we need to
-            // index it by that rather than its ID
-            party = partyStorage.getOrElseNull((p) -> p.displayName().equalsIgnoreCase(name));
+            // we have a party name passed in... must be an operator
+            // grab that party by name (yucky) in that case
+            if (otherPartyName != null) {
+                party = partyStorage.filter(p -> p.displayName().equalsIgnoreCase(otherPartyName)).stream().findFirst().orElse(null);
+            } else {
+                // no name passed in, so grab the calling player's party
+                party = partyStorage.getPartyFor(player.getUniqueId());
+            }
         } catch (IOException e) {
-            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("failed to retrieve party '%s'", name), NamedTextColor.RED)));
+            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("failed to retrieve party", NamedTextColor.RED)));
             return null;
         }
         if (party == null) {
-            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("a party with the name '%s' does not exist!", name), NamedTextColor.RED)));
+            if (otherPartyName != null) {
+                player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("party '%s' does not exist!", otherPartyName), NamedTextColor.RED)));
+            } else {
+                player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("you are not a member of a party! create one with /party create", NamedTextColor.RED)));
+            }
             return null;
         }
         return party;
     }
 
-    private Party tryGetPartyIfAllowed(String name, Player player, String action) {
+    private Party tryGetParty(Player player) {
+        return tryGetParty(player, null);
+    }
+
+    private Party tryGetPartyIfAllowed(Player player, String action, String otherPartyName) {
         Party party;
-        party = tryGetParty(name, player);
+        party = tryGetParty(player, otherPartyName);
         if (party == null) {
             return null;
         }
@@ -316,28 +367,39 @@ public class PartyManagement extends MizuCommand {
         return party;
     }
 
+    private Party tryGetPartyIfAllowed(Player player, String action) {
+        return tryGetPartyIfAllowed(player, action, null);
+    }
+
     @Override
     protected List<String> getTabCompletions(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NotNull [] args) {
         List<String> options = new ArrayList<>();
         try {
             if (args.length == 1) {
-                options.addAll(List.of("create", "disband", "rename", "list", "transfer", "leave", "kick", "add"));
+                options.addAll(List.of("create", "disband", "rename", "list", "appointleader", "leave", "kickmember", "addmember", "recolour"));
                 return copyMatchesAndSort(args[0], options);
             } else if (args.length == 2) {
+                if (sender.isOp()) {
+                    if (args[0].equalsIgnoreCase("disband")) {
+                        // since we have to be an operator to be here anyway, modifiable parties just short circuits to
+                        // return the display names of all parties anyway so this is fine
+                        options.addAll(modifiableParties(sender));
+                    }
+                }
                 switch (args[0]) {
-                    case "disband", "rename", "transfer", "leave", "kick", "add" -> options.addAll(modifiableParties(sender));
+                    case "create", "rename" -> options.add("<party name>");
+                    case "appointleader", "kickmember" -> options.addAll(partyMembersElseEveryone(sender));
+                    case "addmember" -> options.addAll(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
+                    case "recolour" -> options.addAll(NamedTextColor.NAMES.keys().stream().map(String::toLowerCase).toList());
                 }
                 return copyMatchesAndSort(args[1], options);
             } else if (args.length == 3) {
-                switch (args[0]) {
-                    case "create" -> {
-                        options.addAll(NamedTextColor.NAMES.keys().stream().map(String::toLowerCase).toList());
-                    }
-                    case "transfer", "kick" -> {
-                        options.addAll(partyMembersElseEveryone(sender));
-                    }
-                    case "add" -> {
-                        options.addAll(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
+                if (args[0].equals("create")) {
+                    options.addAll(NamedTextColor.NAMES.keys().stream().map(String::toLowerCase).toList());
+                }
+                if (sender.isOp()) {
+                    switch (args[0]) {
+                        case "rename", "appointleader", "kickmember", "addmember", "recolour" -> options.addAll(modifiableParties(sender));
                     }
                 }
                 return copyMatchesAndSort(args[2], options);

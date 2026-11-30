@@ -61,7 +61,7 @@ public class WarpStorage extends FlatFileStorage<Warp> {
             // just want to make a point that saving anything belonging to anyone under their name instead of UUID is a
             // terrible idea... never again.
             OfflinePlayer owner = Bukkit.getOfflinePlayerIfCached(tokens[5]);
-            if (owner != null && owner.hasPlayedBefore()) {
+            if (owner != null && Utils.isKnownPlayer(owner)) {
                 warp.owner = owner.getUniqueId();
             } else {
                 // either the player with this name is not cached, or they don't exist (maybe malformed/corrupted), in

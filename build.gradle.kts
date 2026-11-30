@@ -22,6 +22,8 @@ tasks.shadowJar {
 dependencies {
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    // TODO: figure out mockbukkit testing!!!
+    // testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.129.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     implementation("io.sentry:sentry:8.66.0")
     implementation("com.datadoghq:java-dogstatsd-client:4.4.6")

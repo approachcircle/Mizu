@@ -1,9 +1,6 @@
 package net.approachcircle.plugin.command;
 
-import net.approachcircle.plugin.ColouredString;
-import net.approachcircle.plugin.KeyArgPair;
-import net.approachcircle.plugin.Localisation;
-import net.approachcircle.plugin.VaultManager;
+import net.approachcircle.plugin.*;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -29,7 +26,7 @@ public class Vault extends MizuCommand {
                 }
                 // if we're given a player's name, grab THEIR UUID, even if they're offline
                 OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(args[0]);
-                if (!offlinePlayer.hasPlayedBefore()) {
+                if (!Utils.isKnownPlayer(offlinePlayer)) {
                     player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("this player has never joined the server before!", NamedTextColor.RED)));
                     return true;
                 }

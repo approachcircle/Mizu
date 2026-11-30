@@ -3,6 +3,7 @@ package net.approachcircle.plugin;
 import io.sentry.Sentry;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.permissions.ServerOperator;
 import org.jetbrains.annotations.Nullable;
 
@@ -86,5 +87,9 @@ public class Utils {
         // shhh
         //noinspection deprecation
         return Mizu.getInstance().getDescription().getCommands().keySet();
+    }
+
+    public static boolean isKnownPlayer(OfflinePlayer player) {
+        return player.isOnline() || player.hasPlayedBefore();
     }
 }
