@@ -254,6 +254,10 @@ public class PartyManagement extends MizuCommand {
                         player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("you can't kick yourself from the party, weirdo... use /leave to do that", NamedTextColor.RED)));
                         return true;
                     }
+                    if (offlinePlayerToKick.getUniqueId().equals(party.leader)) {
+                        player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("this player is the leader, so you cannot kick them. make someone else the leader first", NamedTextColor.RED)));
+                        return true;
+                    }
                     try {
                         Party currentPartyForPlayer = partyStorage.getPartyFor(offlinePlayerToKick.getUniqueId());
                         if (currentPartyForPlayer != null && !currentPartyForPlayer.ID.equals(party.ID)) {
