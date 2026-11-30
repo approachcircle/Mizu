@@ -96,23 +96,23 @@ public class Party {
     }
 
     public void joinPlayer(UUID player) {
-        members.add(player);
         underlyingTeam.addPlayer(Bukkit.getOfflinePlayer(player));
+        members.add(player);
         if (Bukkit.getOfflinePlayer(player).isOnline()) {
             Objects.requireNonNull(Bukkit.getPlayer(player)).sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("you are now a member of the party '%s'", displayName()), NamedTextColor.GREEN)));
         }
     }
 
     public void removePlayer(UUID player) {
-        members.remove(player);
         underlyingTeam.removePlayer(Bukkit.getOfflinePlayer(player));
+        members.remove(player);
         if (Bukkit.getOfflinePlayer(player).isOnline()) {
             Objects.requireNonNull(Bukkit.getPlayer(player)).sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("you are no longer a member of the party '%s'", displayName()), NamedTextColor.RED)));
         }
     }
 
-    public void transferOwnership(UUID newOwner) {
-        // TODO: the underlying team remains unchanged, but we do need to change the leader that's stored on the disk
-        // TODO: it should be okay to just call replace() in that case, and not have to worry about changing anything
+    public void recolour(NamedTextColor color) {
+        underlyingTeam.color(color);
+        this.color = color;
     }
 }
