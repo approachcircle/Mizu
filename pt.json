@@ -120,15 +120,15 @@
         "color": "green"
     },
     {
-        "server_currently_in_maintenance": "o servidor está em modo de pânico",
+        "server_currently_in_maintenance": "o servidor não esta disponivel para jogadores agora",
         "color": "red"
     },
     {
-        "server_unavailable_for_players": "o servidor não esta disponivel para jogadores agora",
+        "server_unavailable_for_players": "isto deve-se ao facto de o servidor ainda não estar pronto, ou porque algo precisa de ser corrigido urgentemente primeiro.",
         "color": "yellow"
     },
     {
-        "join_back_later": "tenta ou entrar novamente mais tarde ou manda-me mensagem no discord",
+        "join_back_later": "tenta novamente mais tarde ou, se não era isto que esperavas ver, envia-me uma mensagem no discord.",
         "color": "blue"
     },
     {

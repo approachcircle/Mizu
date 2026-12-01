@@ -126,15 +126,15 @@
         "color": "green"
     },
     {
-        "server_currently_in_maintenance": "the server is currently in panic mode.",
+        "server_currently_in_maintenance": "the server is not available for people to join right now.",
         "color": "red"
     },
     {
-        "server_unavailable_for_players": "this means the server is currently unavailable for players to join due to something VERY BAD happening probably.",
+        "server_unavailable_for_players": "this could be because either: A. the server isn't ready for players to join yet or B. something VERY BAD has happened that needs to be fixed first",
         "color": "yellow"
     },
     {
-        "join_back_later": "either join back later, or message me on discord.",
+        "join_back_later": "try again later, or if this isn't want you expected to see, message me on discord.",
         "color": "blue"
     },
     {
