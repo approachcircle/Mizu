@@ -37,7 +37,7 @@ public class Warp {
     }
 
     public boolean belongsTo(Player player) {
-        return player.getUniqueId() == owner;
+        return player.getUniqueId().equals(owner);
     }
 
     public boolean canBeModifiedBy(CommandSender sender) {
