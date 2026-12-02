@@ -150,6 +150,8 @@ public class WarpCommand extends MizuCommand {
             }
             if (warp.canBeModifiedBy(sender)) {
                 warpStorage.remove((w) -> w.warpName.equalsIgnoreCase(name));
+            } else {
+                return WarpOperationResult.NOOP;
             }
         } catch (IOException e) {
             Utils.error(e, "failed to remove a warp");
@@ -171,6 +173,8 @@ public class WarpCommand extends MizuCommand {
                 }
                 warp.warpName = newName;
                 warpStorage.add(warp);
+            } else {
+                return WarpOperationResult.NOOP;
             }
         } catch (IOException e) {
             Utils.error(e, "failed to rename warp");
