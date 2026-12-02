@@ -35,6 +35,7 @@ public class Migrate extends MizuCommand {
 
     @Override
     protected boolean run(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String @NotNull [] args) {
+        // TODO: does not account for people who have never joined before
         if (sender instanceof Player player) {
             if (args.length == 0) {
                 sender.sendMessage(Localisation.rawPrefixComponent(new ColouredString(commandWarning, NamedTextColor.DARK_RED)));
