@@ -192,11 +192,15 @@ public class MizuListener implements Listener {
         player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("you're playing on '%s'!", Identify.getInformalServerName()), NamedTextColor.LIGHT_PURPLE)));
         Localisation.sendMessage(player, new KeyArgPair("server_time_message", dtf.format(LocalTime.now())));
         Localisation.sendMessage(player, new KeyArgPair("other_players_online", Bukkit.getOnlinePlayers().size() - 1));
-        boolean lcState = Mizu.getInstance().getConfig().getBoolean("lucky-chunk");
-        // for future servers, it might make more sense to only send the "lucky chunk enabled" message if it is enabled
-        // rather than sending a message if it is not, considering that may become the default moving forward
-        String enabledKey = lcState ? "lucky_chunk_enabled" : "lucky_chunk_not_enabled";
-        player.sendMessage(Localisation.prefixComponent(new KeyArgPair(enabledKey), Localisation.getClientLocaleOrExplicit(player)));
+        if (player.isOp()) {
+            // TODO: just send this to ops for now
+            boolean lcState = Mizu.getInstance().getConfig().getBoolean("lucky-chunk");
+            // for future servers, it might make more sense to only send the "lucky chunk enabled" message if it is enabled
+            // rather than sending a message if it is not, considering that may become the default moving forward
+            String enabledKey = lcState ? "lucky_chunk_enabled" : "lucky_chunk_not_enabled";
+            player.sendMessage(Localisation.prefixComponent(new KeyArgPair(enabledKey), Localisation.getClientLocaleOrExplicit(player)));
+        }
+        //TODO: consider joining a party
         if (LuckyChunk.isChunkSpawned()) {
             if (LuckyChunk.isChunkFound() || player.isOp()) {
                 LuckyChunk.sendTeleportMessage(player);
@@ -290,6 +294,7 @@ public class MizuListener implements Listener {
 
     @EventHandler
     public void onPlayerMove(PlayerMoveEvent event) {
+        // TODO: disable using ender pearls and chorus fruit too
         if (MizuEffectRegistry.getEffect(MizuEffectType.IMMOBILIZED).playerHasEffect(event.getPlayer())) {
             Location previousLocation = event.getFrom();
             Location futureLocation = event.getTo();
