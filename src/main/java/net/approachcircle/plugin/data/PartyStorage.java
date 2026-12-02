@@ -2,6 +2,7 @@ package net.approachcircle.plugin.data;
 
 import net.approachcircle.plugin.PluginLogger;
 import net.approachcircle.plugin.Utils;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -87,7 +88,15 @@ public class PartyStorage extends FlatFileStorage<Party> {
         return getOrElseNull(p -> serializer.serialize(p.displayName).equalsIgnoreCase(displayName)) != null;
     }
 
+    public boolean partyColourIsTaken(NamedTextColor color) throws IOException {
+        return getOrElseNull(p -> p.color.equals(color)) != null;
+    }
+
     public @Nullable Party getPartyFor(UUID player) throws IOException {
         return Storage.of(PartyStorage.class).getOrElseNull(p -> p.members.contains(player));
+    }
+
+    public @Nullable Party getPartyByID(UUID ID) throws IOException {
+        return Storage.of(PartyStorage.class).getOrElseNull(p -> p.ID.equals(ID));
     }
 }

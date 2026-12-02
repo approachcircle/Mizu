@@ -18,10 +18,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Objects;
+import java.util.*;
 import java.util.logging.Level;
 
 public class PartyManagement extends MizuCommand {
@@ -64,6 +61,14 @@ public class PartyManagement extends MizuCommand {
                     } catch (NoSuchElementException e) {
                         sender.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("invalid colour: '%s'", args[2]), NamedTextColor.RED)));
                         return true;
+                    }
+                    try {
+                        if (partyStorage.partyColourIsTaken(color)) {
+                            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("warning! your party's colour is the same as someone else's! consider changing it. '/party list' will show all parties.", NamedTextColor.YELLOW)));
+                        }
+                    } catch (IOException e) {
+                        // ehhh whatever we don't care that much
+                        PluginLogger.getPluginLogger().warning("failed to check if this party's colour is the same as any others...");
                     }
                     Party party;
                     try {
@@ -143,9 +148,7 @@ public class PartyManagement extends MizuCommand {
                                 .color(NamedTextColor.WHITE))
                                 .append(party.displayName
                                 .color(party.color))
-                                .append(Component.text(" party")
-                                .color(NamedTextColor.WHITE))
-                                .append(Component.text(" owned by ")
+                                .append(Component.text(" party, owned by ")
                                 .color(NamedTextColor.WHITE))
                                 .append(Component.text(Objects.requireNonNull(Bukkit.getOfflinePlayer(party.leader).getName()))
                                 .color(party.color)
@@ -175,7 +178,7 @@ public class PartyManagement extends MizuCommand {
                     }
                 }
                 case "appointleader" -> {
-                    // transfer newLeader
+                    // appointleader newLeader
                     if (args.length < 2) {
                         return false;
                     }
@@ -277,8 +280,10 @@ public class PartyManagement extends MizuCommand {
                     }
                     String playerToAdd = args[1];
                     Party party;
+                    boolean force = false;
                     if (args.length > 2) {
                         party = tryGetPartyIfAllowed(player, "add members to", args[2]);
+                        force = true;
                     } else {
                         party = tryGetPartyIfAllowed(player, "add members to");
                     }
@@ -319,6 +324,14 @@ public class PartyManagement extends MizuCommand {
                     } catch (NoSuchElementException e) {
                         sender.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("invalid colour: '%s'", args[1]), NamedTextColor.RED)));
                         return true;
+                    }
+                    try {
+                        if (partyStorage.partyColourIsTaken(newColor)) {
+                            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("warning! your party's colour is the same as someone else's! consider changing it. '/party list' will show all parties.", NamedTextColor.YELLOW)));
+                        }
+                    } catch (IOException e) {
+                        // ehhh whatever we don't care that much
+                        PluginLogger.getPluginLogger().warning("failed to check if this party's colour is the same as any others...");
                     }
                     party.recolour(newColor);
                     player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("your party colour has been changed from %s to %s", oldColor.name().toLowerCase(), newColor.name().toLowerCase()), NamedTextColor.GREEN)));
