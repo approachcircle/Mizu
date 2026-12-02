@@ -3,6 +3,7 @@ package net.approachcircle.plugin.data;
 
 import net.approachcircle.plugin.ColouredString;
 import net.approachcircle.plugin.Localisation;
+import net.approachcircle.plugin.Utils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -49,6 +50,7 @@ public class Party {
         try {
             Storage.of(PartyStorage.class).add(party);
         } catch (IOException e) {
+            Utils.error(e, "failed to register party");
             try {
                 // make it silent because we just want to attempt to self-heal here, not to notify that the party is
                 // actually being disbanded
