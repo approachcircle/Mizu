@@ -22,7 +22,8 @@ public class TranslationClient {
             "pl",
             "ro",
             "fr",
-            "cs"
+            "cs",
+            "de"
     );
 
     private static String request(String path, byte[] buffer) {
@@ -142,7 +143,8 @@ public class TranslationClient {
     }
 
     public static String detect(String message) {
-        // auto-detect language to translate from, then decide what to translate to
+        // TODO: cleanse/escape backslashes
+        //auto-detect language to translate from, then decide what to translate to
         byte[] buffer = String.format(
                 "{\"q\":\"%s\"}",
                 message
