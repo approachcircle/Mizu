@@ -219,6 +219,10 @@ public class Casino extends MizuCommand {
 
     private static boolean canGambleTheseItems(Player player, Material material, int amount) {
         PlayerInventory inv = player.getInventory();
+        // will throw on new ItemStack() if it's not an item
+        if (!material.isItem()) {
+            return false;
+        }
         boolean hasEnough = inv.containsAtLeast(new ItemStack(material), amount);
         if (!hasEnough) {
             Localisation.sendMessage(player, new KeyArgPair("not_enough_items_to_gamble", material.toString().toLowerCase()));
