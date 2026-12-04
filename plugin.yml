@@ -115,6 +115,14 @@ commands:
     description: queries the server name and players that have previously played
     usage: /ident
     permission: mizu.identify
+  lock:
+    description: locks a dimension to prevent players from entering
+    usage: /lock <dimension>
+    permission: mizu.manage_dimensions
+  unlock:
+    description: unlocks a dimension to allow players to enter
+    usage: /unlock <dimension>
+    permission: mizu.manage_dimensions
 
 permissions:
   mizu.die:
@@ -198,3 +206,6 @@ permissions:
   mizu.ident:
     description: allows a user to query the server name and all players that have played before
     default: true
+  mizu.manage_dimensions:
+    description: allows a user to lock or unlock dimensions
+    default: op

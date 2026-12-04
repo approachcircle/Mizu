@@ -3,10 +3,7 @@ package net.approachcircle.plugin;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.approachcircle.plugin.command.*;
-import net.approachcircle.plugin.data.Party;
-import net.approachcircle.plugin.data.PartyStorage;
-import net.approachcircle.plugin.data.Storage;
-import net.approachcircle.plugin.data.ToBeMigratedFile;
+import net.approachcircle.plugin.data.*;
 import net.approachcircle.plugin.effect.MizuEffectRegistry;
 import net.approachcircle.plugin.effect.MizuEffectType;
 import net.kyori.adventure.text.Component;
@@ -264,6 +261,14 @@ public class MizuListener implements Listener {
 
         if (!player.getWorld().getGameRuleValue(GameRules.KEEP_INVENTORY)) {
             Localisation.sendMessage(player, new KeyArgPair("keep_inventory_off_in_dimension"));
+        }
+        try {
+            String entry = Storage.of(LockedDimensionsStorage.class).getOrElseNull((d) -> d.equalsIgnoreCase(player.getWorld().getName()));
+            if (entry != null) {
+                DimensionManagement.returnPlayer(player, entry);
+            }
+        } catch (IOException e) {
+            Utils.error(e, String.format("failed to grab locked dimensions while %s was travelling between dimensions", event.getPlayer().getName()));
         }
     }
 
