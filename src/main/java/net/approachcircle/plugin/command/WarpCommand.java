@@ -47,6 +47,7 @@ public class WarpCommand extends MizuCommand {
                 }
             }
             case "remove" -> {
+                if (args.length < 2) return false;
                 switch (tryRemoveWarp(sender, args[1])) {
                     case REMOVE_FAILED -> Localisation.sendMessage(sender, new KeyArgPair("failed_to_remove_warp", args[1]));
                     case REMOVE_SUCCESS -> Localisation.sendMessage(sender, new KeyArgPair("removed_warp", args[1]));
