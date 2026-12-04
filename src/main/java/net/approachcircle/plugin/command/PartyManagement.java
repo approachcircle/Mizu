@@ -55,6 +55,7 @@ public class PartyManagement extends MizuCommand {
                         sender.sendMessage(Localisation.rawPrefixComponent(new ColouredString("failed to verify if you can create a new party", NamedTextColor.RED)));
                         return true;
                     }
+                    // TODO: colour does not need to be set on creation...
                     NamedTextColor color;
                     try {
                         color = NamedTextColor.NAMES.valueOrThrow(args[2]);
@@ -197,8 +198,8 @@ public class PartyManagement extends MizuCommand {
                             player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("you may not transfer ownership to someone who is not a member of your party! sorryyyyyyyyyy", NamedTextColor.RED)));
                             return true;
                         }
-                        if (party.leader.equals(newLeaderOfflinePlayer.getUniqueId())) {
-                            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("this player is already the leader...", NamedTextColor.RED)));
+                        if (isALeader(party, newLeaderOfflinePlayer.getUniqueId())) {
+                            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("this player is already a leader...", NamedTextColor.RED)));
                             return true;
                         }
                     } catch (IOException e) {
@@ -223,12 +224,58 @@ public class PartyManagement extends MizuCommand {
                     }
                     player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("ownership of party '%s' has been transferred to %s", party.displayName(), newLeaderOfflinePlayer.getName()), NamedTextColor.GREEN)));
                 }
+                case "coleader" -> {
+                    // coleader coleader
+                    if (args.length < 2) {
+                        return false;
+                    }
+                    String coleader = args[1];
+                    Party party;
+                    if (args.length > 2) {
+                        party = tryGetPartyIfAllowed(player, "add a coleader to", args[2]);
+                    } else {
+                        party = tryGetPartyIfAllowed(player, "add a coleader to");
+                    }
+                    if (party == null) return true;
+                    OfflinePlayer coleaderOfflinePlayer = Bukkit.getOfflinePlayer(coleader);
+                    try {
+                        Party currentPartyForPlayer = partyStorage.getPartyFor(coleaderOfflinePlayer.getUniqueId());
+                        if (currentPartyForPlayer != null && !currentPartyForPlayer.ID.equals(party.ID)) {
+                            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("this person is not a member of your party...", NamedTextColor.RED)));
+                            return true;
+                        }
+                        if (isALeader(party, coleaderOfflinePlayer.getUniqueId())) {
+                            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("this player is already a leader...", NamedTextColor.RED)));
+                            return true;
+                        }
+                    } catch (IOException e) {
+                        player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("an error occurred checking the new leader's current party status!", NamedTextColor.RED)));
+                        return true;
+                    }
+                    if (!Utils.isKnownPlayer(coleaderOfflinePlayer)) {
+                        player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("the player '%s' has never joined this server before... did you spell their name correctly?", coleader), NamedTextColor.RED)));
+                        return true;
+                    }
+                    // could be moved into Party but ehhhhhh whatevs!
+                    party.coleader = coleaderOfflinePlayer.getUniqueId();
+                    try {
+                        partyStorage.replace(p -> p.ID.equals(party.ID), party);
+                    } catch (IOException e) {
+                        player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("failed to make %s a coleader of '%s'", coleaderOfflinePlayer.getName(), party.displayName()), NamedTextColor.RED)));
+                        return true;
+                    }
+                    if (coleaderOfflinePlayer.isOnline()) {
+                        // guaranteed not to be null if they're online
+                        Objects.requireNonNull(coleaderOfflinePlayer.getPlayer()).sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("you are now the coleader of the '%s' party!", party.displayName()), NamedTextColor.GREEN)));
+                    }
+                    player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("%s is now the coleader of '%s'", coleaderOfflinePlayer.getName(), party.displayName()), NamedTextColor.GREEN)));
+                }
                 case "leave" -> {
                     // leave
                     Party party = tryGetParty(player);
                     if (party == null) return true;
                     if (party.leader.equals(player.getUniqueId())) {
-                        player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("because you are the leader of this party, you must first transfer ownership, or disband it before you can leave. coward.", NamedTextColor.RED)));
+                        player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("because you are a leader of this party, you must first transfer ownership, or disband it before you can leave. coward.", NamedTextColor.RED)));
                         return true;
                     }
                     party.removePlayer(player.getUniqueId());
@@ -280,10 +327,8 @@ public class PartyManagement extends MizuCommand {
                     }
                     String playerToAdd = args[1];
                     Party party;
-                    boolean force = false;
                     if (args.length > 2) {
                         party = tryGetPartyIfAllowed(player, "add members to", args[2]);
-                        force = true;
                     } else {
                         party = tryGetPartyIfAllowed(player, "add members to");
                     }
@@ -330,7 +375,6 @@ public class PartyManagement extends MizuCommand {
                             player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("warning! your party's colour is the same as someone else's! consider changing it. '/party list' will show all parties.", NamedTextColor.YELLOW)));
                         }
                     } catch (IOException e) {
-                        // ehhh whatever we don't care that much
                         PluginLogger.getPluginLogger().warning("failed to check if this party's colour is the same as any others...");
                     }
                     party.recolour(newColor);
@@ -377,8 +421,9 @@ public class PartyManagement extends MizuCommand {
         if (party == null) {
             return null;
         }
-        if (!party.leader.equals(player.getUniqueId()) && !player.isOp()) {
-            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("only the party leader (%s) can %s the party!", Bukkit.getOfflinePlayer(party.leader).getName(), action), NamedTextColor.RED)));
+        if (!isALeader(party, player.getUniqueId()) && !player.isOp()) {
+            String coleaderName = party.coleader == null ? "nobody" : Bukkit.getOfflinePlayer(party.coleader).getName();
+            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("only the party leader (%s) or coleader (%s) can %s the party!", Bukkit.getOfflinePlayer(party.leader).getName(), coleaderName, action), NamedTextColor.RED)));
             return null;
         }
         return party;
@@ -393,7 +438,7 @@ public class PartyManagement extends MizuCommand {
         List<String> options = new ArrayList<>();
         try {
             if (args.length == 1) {
-                options.addAll(List.of("create", "disband", "rename", "list", "appointleader", "leave", "kickmember", "addmember", "recolour"));
+                options.addAll(List.of("create", "disband", "rename", "list", "appointleader", "coleader", "leave", "kickmember", "addmember", "recolour"));
                 return copyMatchesAndSort(args[0], options);
             } else if (args.length == 2) {
                 if (sender.isOp()) {
@@ -405,7 +450,7 @@ public class PartyManagement extends MizuCommand {
                 }
                 switch (args[0]) {
                     case "create", "rename" -> options.add("<party name>");
-                    case "appointleader", "kickmember" -> options.addAll(partyMembersElseEveryone(sender));
+                    case "appointleader", "kickmember", "coleader" -> options.addAll(partyMembersElseEveryone(sender));
                     case "addmember" -> options.addAll(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
                     case "recolour" -> options.addAll(NamedTextColor.NAMES.keys().stream().map(String::toLowerCase).toList());
                 }
@@ -451,5 +496,9 @@ public class PartyManagement extends MizuCommand {
             list.addAll(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
         }
         return list;
+    }
+
+    private boolean isALeader(Party party, UUID member) {
+        return party.leader.equals(member) || Objects.equals(party.coleader, member);
     }
 }

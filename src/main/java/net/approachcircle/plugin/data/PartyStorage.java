@@ -27,9 +27,14 @@ public class PartyStorage extends FlatFileStorage<Party> {
         // Minecraft's team system saves everything else like colours, members, the party name etc. we only need to
         // save the leader and ID
         return String.format(
-                "%s %s",
+                "%s %s %s",
                 entry.ID,
-                entry.leader.toString()
+                entry.leader.toString(),
+                // if there's no coleader, just don't save anything here
+                // otherwise we can comfortably write their UUID.
+                // IF THIS IS AN ISSUE then make leaders ALSO coleaders by default provided that won't cause a weird
+                // state
+                entry.coleader != null ? entry.coleader.toString() : ""
         );
     }
 
@@ -47,6 +52,14 @@ public class PartyStorage extends FlatFileStorage<Party> {
             party.leader = UUID.fromString(tokens[1]);
         } catch (IllegalArgumentException e) {
             throw new DeserializationException(String.format("failed to parse party leader UUID: '%s'", tokens[1]));
+        }
+        try {
+            party.coleader = UUID.fromString(tokens[2]);
+        } catch (ArrayIndexOutOfBoundsException e) {
+            // this is okay!
+            party.coleader = null;
+        } catch (IllegalArgumentException e) {
+            throw new DeserializationException(String.format("failed to parse party coleader UUID: '%s'", tokens[1]));
         }
         Team underlyingTeam = getTeam(party);
         party.color = (net.kyori.adventure.text.format.NamedTextColor) underlyingTeam.color();
@@ -89,7 +102,9 @@ public class PartyStorage extends FlatFileStorage<Party> {
     }
 
     public boolean partyColourIsTaken(NamedTextColor color) throws IOException {
-        return getOrElseNull(p -> p.color.equals(color)) != null;
+        // i think that the colour's name is the only thing we can use to truly compare the two...
+        // OBVIOUSLY i don't like this, but like .equals() hasn't been overridden... so...
+        return getOrElseNull(p -> p.color.name().equalsIgnoreCase(color.name())) != null;
     }
 
     public @Nullable Party getPartyFor(UUID player) throws IOException {

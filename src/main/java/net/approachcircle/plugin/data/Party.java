@@ -11,6 +11,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -21,6 +22,8 @@ import java.util.UUID;
 public class Party {
     public Component displayName;
     public UUID leader;
+    @Nullable
+    public UUID coleader;
     public NamedTextColor color;
     public List<UUID> members = new ArrayList<>();
     public Team underlyingTeam;
