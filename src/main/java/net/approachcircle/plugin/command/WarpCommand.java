@@ -14,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.logging.Level;
 
@@ -73,9 +74,7 @@ public class WarpCommand extends MizuCommand {
                     return true;
                 }
                 Localisation.sendMessage(sender, new KeyArgPair("found_number_warps", warps.size()));
-                // TODO: spice this up a little bit wink wink
-                warps.forEach(warp -> {
-                    // owner name could be null, but i'm fine printing that if it is
+                warps.stream().sorted(Comparator.comparing(w -> w.warpName)).forEach(warp -> {
                     Localisation.sendMessage(sender, new KeyArgPair("warp_owned_by_player", warp.warpName, warp.ownerName()));
                 });
             }
@@ -162,8 +161,16 @@ public class WarpCommand extends MizuCommand {
     }
 
     private WarpOperationResult tryRenameWarp(CommandSender sender, String oldName, String newName) {
+        if (Arrays.stream(reservedCommands).anyMatch((reserved) -> reserved.equalsIgnoreCase(newName))) {
+            Localisation.sendMessage(sender, new KeyArgPair("must_call_warp_something_else"));
+            return WarpOperationResult.NOOP;
+        }
         try {
             Warp warp = warpStorage.getOrElseNull((w) -> w.warpName.equalsIgnoreCase(oldName));
+            if (warpStorage.list().stream().anyMatch(w -> w.warpName.equalsIgnoreCase(newName))) {
+                Localisation.sendMessage(sender, new KeyArgPair("warp_name_taken", newName));
+                return WarpOperationResult.NOOP;
+            }
             if (warp == null) {
                 Localisation.sendMessage(sender, "warp_does_not_exist");
                 return WarpOperationResult.NOOP;
