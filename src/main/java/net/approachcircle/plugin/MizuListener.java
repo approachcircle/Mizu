@@ -206,6 +206,14 @@ public class MizuListener implements Listener {
         if (LuckyChunk.isChunkDue()) {
             LuckyChunk.scheduleNewChunk();
         }
+        try {
+            String dimension = player.getWorld().getName();
+            if (Storage.of(LockedDimensionsStorage.class).getOrElseNull((d) -> d.equalsIgnoreCase(dimension)) != null) {
+                DimensionManagement.returnPlayer(player, dimension);
+            }
+        } catch (IOException e) {
+            Utils.error(e, String.format("an error occurred checking if %s's dimension is locked", player.getName()));
+        }
         boolean playerHasBeenMigrated;
         try {
             playerHasBeenMigrated = Storage.of(ToBeMigratedFile.class).hasBeenMigrated(player);
