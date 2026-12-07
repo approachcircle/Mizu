@@ -9,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -101,6 +102,7 @@ public class WarpCommand extends MizuCommand {
                         Localisation.sendMessage(sender, new KeyArgPair("warp_failed"));
                         return true;
                     }
+                    player.setVelocity(new Vector(0, 0, 0));
                     player.teleport(warpTarget);
                     Localisation.sendMessage(sender, new KeyArgPair("warped_success", args[0]));
                 }

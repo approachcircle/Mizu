@@ -6,6 +6,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
@@ -91,6 +92,7 @@ public class TeleportAsk extends MizuCommand {
                         return;
                     }
                     if (response == TeleportResponse.Accept) {
+                        requester.setVelocity(new Vector(0, 0, 0));
                         requester.teleport(commandSender);
                         Localisation.sendMessage(requester, new KeyArgPair("teleport_request_accepted", commandSender.getName()));
                         logger.info(String.format("%s accepted a teleport request from %s", commandSender.getName(), requester.getName()));
