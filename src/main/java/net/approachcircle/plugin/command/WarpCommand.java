@@ -103,6 +103,7 @@ public class WarpCommand extends MizuCommand {
                         return true;
                     }
                     player.setVelocity(new Vector(0, 0, 0));
+                    player.setFallDistance(0);
                     player.teleport(warpTarget);
                     Localisation.sendMessage(sender, new KeyArgPair("warped_success", args[0]));
                 }

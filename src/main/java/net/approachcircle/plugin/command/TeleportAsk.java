@@ -93,6 +93,7 @@ public class TeleportAsk extends MizuCommand {
                     }
                     if (response == TeleportResponse.Accept) {
                         requester.setVelocity(new Vector(0, 0, 0));
+                        requester.setFallDistance(0);
                         requester.teleport(commandSender);
                         Localisation.sendMessage(requester, new KeyArgPair("teleport_request_accepted", commandSender.getName()));
                         logger.info(String.format("%s accepted a teleport request from %s", commandSender.getName(), requester.getName()));
