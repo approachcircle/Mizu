@@ -34,7 +34,21 @@ public class Casino extends MizuCommand {
             "player",
             "horse",
             "parrot",
-            "cat"
+            "cat",
+            "happy_ghast",
+            "camel",
+            "goat",
+            "elder_guardian",
+            "eye_of_ender",
+            "item_frame",
+            "glow_item_frame",
+            "fox",
+            "llama",
+            "mule",
+            "ocelot",
+            "painting",
+            "skeleton_horse",
+            "zombie_villager"
     ); // could be entity types, don't mind it here though
 
     // TODO: null safety and general cleanup yeugh
