@@ -16,11 +16,12 @@ public class Identify extends MizuCommand {
     @Override
     protected boolean run(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String @NotNull [] args) {
         sender.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("i am '%s'", getInformalServerName()))));
+        OfflinePlayer[] offlinePlayers = Bukkit.getOfflinePlayers();
         String offlinePlayerNames = String.join(", ", Arrays
-                .stream(Bukkit.getOfflinePlayers())
+                .stream(offlinePlayers)
                 .map(OfflinePlayer::getName)
                 .toArray(String[]::new));
-        sender.sendMessage(Localisation.rawPrefixComponent(new ColouredString("offline players: " + offlinePlayerNames)));
+        sender.sendMessage(Localisation.rawPrefixComponent(new ColouredString(String.format("offline players (%d): %s", offlinePlayers.length, offlinePlayerNames))));
         return true;
     }
 
