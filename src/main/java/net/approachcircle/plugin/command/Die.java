@@ -1,5 +1,8 @@
 package net.approachcircle.plugin.command;
 
+import net.approachcircle.plugin.ColouredString;
+import net.approachcircle.plugin.Localisation;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -17,6 +20,7 @@ public class Die extends MizuCommand {
         if (sender instanceof Player player) {
             suicided.add(player.getUniqueId());
             player.setHealth(0);
+            player.sendMessage(Localisation.rawPrefixComponent(new ColouredString("good riddance", NamedTextColor.LIGHT_PURPLE)));
         }
         return true;
     }
